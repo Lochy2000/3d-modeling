@@ -29,7 +29,8 @@ export interface FurnitureItem {
 export type FurnitureType =
   | 'sofa' | 'sideboard' | 'tv' | 'rug' | 'sideTable' | 'beanBag' | 'speaker'
   | 'kitchenIsland' | 'kitchenRun' | 'barStool' | 'diningTable' | 'diningChair' | 'pendant' | 'floorLamp'
-  | 'wallArt' | 'wallShelves' | 'guitar' | 'plant' | 'laptop' | 'kettle' | 'pcTower' | 'shelfProps';
+  | 'wallArt' | 'wallShelves' | 'guitar' | 'plant' | 'laptop' | 'kettle' | 'pcTower' | 'shelfProps'
+  | 'foldingDesk' | 'monitor' | 'dryingRack';
 
 export interface FurnitureFile {
   version: 1;

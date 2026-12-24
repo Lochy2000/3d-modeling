@@ -630,10 +630,53 @@ const shelfProps: Builder = (it, g) => {
   }
 };
 
+/** White folding utility desk/table on slender tubular legs. colors: top, legs */
+const foldingDesk: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const top = finish('satin', col(it, 'top', '#f0efeb'));
+  const legs = finish('metal', col(it, 'legs', '#7c8084'));
+  g.add(box([W, 0.032, D], [0, H - 0.016, 0], top));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    g.add(cylinder(0.012, H - 0.03, [sx * (W / 2 - 0.06), (H - 0.03) / 2, sz * (D / 2 - 0.06)], legs, 10));
+  }
+  for (const sz of [-1, 1]) {
+    g.add(box([W - 0.12, 0.016, 0.016], [0, H - 0.12, sz * (D / 2 - 0.06)], legs));
+  }
+};
+
+/** Desktop monitor on a stand. colors: bezel, screen */
+const monitor: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const bezel = finish('matte', col(it, 'bezel', '#1b1d20'));
+  const screen = finish('screen', col(it, 'screen', '#0a0d12'));
+  const baseH = 0.016, neckH = Math.max(0.08, H * 0.24), panH = H - neckH;
+  g.add(box([W * 0.42, baseH, D], [0, baseH / 2, 0], bezel));
+  g.add(box([0.05, neckH, 0.03], [0, baseH + neckH / 2, -D * 0.15], bezel));
+  g.add(box([W, panH, 0.025], [0, neckH + panH / 2, 0], bezel));
+  g.add(box([W - 0.03, panH - 0.03, 0.004], [0, neckH + panH / 2, 0.014], screen));
+};
+
+/** Folded clothes drying rack leaning against a wall. colors: frame, bars */
+const dryingRack: Builder = (it, g) => {
+  const [W, H] = it.size;
+  const frame = finish('satin', col(it, 'frame', '#35507a'));
+  const bars = finish('satin', col(it, 'bars', '#eae9e4'));
+  const r = 0.012;
+  for (const s of [-1, 1]) g.add(box([r * 2, H, r * 2], [s * (W / 2 - r), H / 2, 0], frame));
+  for (const y of [0.06, H - 0.04]) g.add(box([W, r * 2, r * 2], [0, y, 0], frame));
+  const count = 8;
+  for (let i = 1; i < count; i++) {
+    const x = -W / 2 + (i / count) * W;
+    g.add(box([0.008, H - 0.12, 0.008], [x, H / 2, 0], bars));
+  }
+  g.rotation.x = -0.1;
+};
+
 const BUILDERS: Record<FurnitureType, Builder> = {
   sofa, sideboard, tv, rug, sideTable, beanBag, speaker,
   kitchenIsland, kitchenRun, barStool, diningTable, diningChair, pendant, floorLamp,
   wallArt, wallShelves, guitar, plant, laptop, kettle, pcTower, shelfProps,
+  foldingDesk, monitor, dryingRack,
 };
 
 export function buildItem(it: FurnitureItem): THREE.Group {
