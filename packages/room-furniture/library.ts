@@ -502,10 +502,138 @@ const wallShelves: Builder = (it, g) => {
   }
 };
 
+/**
+ * Leaning acoustic or electric guitar on the floor.
+ * params: kind ('acoustic'|'electric'), lean (radians, default 0.14)   colors: body, neck, pickguard
+ */
+const guitar: Builder = (it, g) => {
+  const [, H] = it.size;
+  const acoustic = it.params?.kind !== 'electric';
+  const lean = num(it, 'lean', 0.14);
+  const bodyCol = col(it, 'body', acoustic ? '#a55d2e' : '#1b1e24');
+  const neckCol = col(it, 'neck', acoustic ? '#4a2c1a' : '#c8a97e');
+  const bodyMat = finish(acoustic ? 'wood' : 'gloss', bodyCol);
+  const neckMat = finish('wood', neckCol);
+  const darkMat = finish('matte', '#161616');
+
+  const inner = new THREE.Group();
+  const bodyD = acoustic ? 0.1 : 0.042;
+  const lowerR = acoustic ? 0.19 : 0.15;
+  const upperR = acoustic ? 0.14 : 0.115;
+
+  // Two-bout body
+  const lower = cylinder(lowerR, bodyD, [0, lowerR + 0.02, 0], bodyMat, 24);
+  lower.rotation.x = Math.PI / 2;
+  inner.add(lower);
+  const upper = cylinder(upperR, bodyD, [0, lowerR * 2 + upperR * 0.65, 0], bodyMat, 24);
+  upper.rotation.x = Math.PI / 2;
+  inner.add(upper);
+
+  if (acoustic) {
+    const hole = cylinder(0.048, 0.004, [0, lowerR * 2 + upperR * 0.15, bodyD / 2 + 0.002], darkMat, 20);
+    hole.rotation.x = Math.PI / 2;
+    inner.add(hole);
+  } else {
+    const guard = box([0.12, 0.18, 0.004], [0.02, lowerR * 1.45, bodyD / 2 + 0.002], finish('satin', col(it, 'pickguard', '#e8e5dc')));
+    inner.add(guard);
+  }
+  // Bridge
+  inner.add(box([0.11, 0.022, 0.012], [0, lowerR * 0.95, bodyD / 2 + 0.005], darkMat));
+  // Neck + headstock
+  const neckH = Math.max(0.45, H - (lowerR * 2 + upperR * 1.2) - 0.12);
+  const neckBase = lowerR * 2 + upperR * 1.25;
+  inner.add(box([0.046, neckH, 0.022], [0, neckBase + neckH / 2, bodyD * 0.18], neckMat));
+  inner.add(box([0.072, 0.13, 0.02], [0, neckBase + neckH + 0.06, bodyD * 0.15], darkMat));
+  inner.rotation.x = -lean;
+  g.add(inner);
+};
+
+/** Small potted plant (ceramic/terracotta pot + clustered foliage). colors: pot, leaf */
+const plant: Builder = (it, g) => {
+  const [W, H] = it.size;
+  const potMat = finish('matte', col(it, 'pot', '#b86c4b'));
+  const soilMat = finish('matte', '#3b2b20');
+  const leafMat = finish('matte', col(it, 'leaf', '#3f6b3a'));
+  const potH = H * 0.42;
+  const r = W * 0.42;
+  g.add(cylinder(r, potH, [0, potH / 2, 0], potMat, 18, r * 0.72));
+  g.add(cylinder(r * 0.88, 0.01, [0, potH - 0.008, 0], soilMat, 14));
+  const leaves = 7;
+  for (let i = 0; i < leaves; i++) {
+    const a = (i / leaves) * Math.PI * 2;
+    const h = H * (0.38 + (i % 3) * 0.1);
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(W * 0.24, 10, 8), leafMat);
+    leaf.scale.set(0.55, 1.35, 0.35);
+    leaf.position.set(Math.cos(a) * r * 0.42, potH + h * 0.45, Math.sin(a) * r * 0.42);
+    leaf.rotation.set(Math.sin(a) * 0.45, -a, -Math.cos(a) * 0.45);
+    g.add(leaf);
+  }
+};
+
+/** Open laptop resting on a surface. colors: body, screen */
+const laptop: Builder = (it, g) => {
+  const [W, , D] = it.size;
+  const body = finish('metal', col(it, 'body', '#1e2024'));
+  const screen = finish('screen', col(it, 'screen', '#112233'));
+  g.add(box([W, 0.014, D], [0, 0.007, 0], body));
+  const lid = new THREE.Group();
+  lid.position.set(0, 0.012, -D / 2 + 0.006);
+  lid.add(box([W, D * 0.92, 0.008], [0, D * 0.46, 0], body));
+  lid.add(box([W - 0.025, D * 0.82, 0.003], [0, D * 0.47, 0.005], screen));
+  lid.rotation.x = -0.3;
+  g.add(lid);
+};
+
+/** Simple electric kettle. colors: body, accent */
+const kettle: Builder = (it, g) => {
+  const [W, H] = it.size;
+  const body = finish('satin', col(it, 'body', '#e8e7e3'));
+  const dark = finish('matte', col(it, 'accent', '#252628'));
+  const r = W / 2;
+  g.add(cylinder(r * 0.9, 0.02, [0, 0.01, 0], dark, 20));
+  g.add(cylinder(r * 0.72, H * 0.82, [0, 0.02 + H * 0.41, 0], body, 20, r * 0.92));
+  g.add(cylinder(r * 0.65, 0.022, [0, H * 0.85, 0], dark, 18));
+  g.add(box([0.022, H * 0.52, 0.055], [0, H * 0.48, -r * 0.95], dark));
+};
+
+/** PC tower / audio amp box sitting on the floor or a low stand. colors: body, glass */
+const pcTower: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const body = finish('satin', col(it, 'body', '#181a1d'));
+  const glass = finish('glass', col(it, 'glass', '#232830'));
+  g.add(box([W, H, D], [0, H / 2, 0], body));
+  g.add(box([0.006, H * 0.82, D * 0.82], [W / 2 + 0.002, H * 0.5, 0], glass));
+  g.add(box([W * 0.5, H * 0.25, 0.008], [0, H * 0.78, D / 2 + 0.003], finish('matte', '#2e333a')));
+};
+
+/** Cluster of jars, bowls, and small books to dress a shelf or counter. params: count, seed */
+const shelfProps: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const count = Math.max(2, num(it, 'count', 5));
+  let s = num(it, 'seed', 31) * 9301 + 49297;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  const palette = ['#d8d0c2', '#a85d3b', '#3a4a4e', '#7c342b', '#e6e2d8', '#6b7561'];
+  for (let i = 0; i < count; i++) {
+    const x = -W / 2 + ((i + 0.5) / count) * W + (rnd() - 0.5) * 0.04;
+    const z = (rnd() - 0.5) * D * 0.35;
+    const mat = finish(i % 2 === 0 ? 'satin' : 'matte', palette[i % palette.length]);
+    if (i % 3 === 0) {
+      const h = H * (0.45 + rnd() * 0.45);
+      const r = 0.032 + rnd() * 0.025;
+      g.add(cylinder(r, h, [x, h / 2, z], mat, 16));
+    } else {
+      const w = 0.04 + rnd() * 0.04;
+      const h = H * (0.35 + rnd() * 0.55);
+      const d = 0.08 + rnd() * 0.06;
+      g.add(box([w, h, d], [x, h / 2, z], mat));
+    }
+  }
+};
+
 const BUILDERS: Record<FurnitureType, Builder> = {
   sofa, sideboard, tv, rug, sideTable, beanBag, speaker,
   kitchenIsland, kitchenRun, barStool, diningTable, diningChair, pendant, floorLamp,
-  wallArt, wallShelves,
+  wallArt, wallShelves, guitar, plant, laptop, kettle, pcTower, shelfProps,
 };
 
 export function buildItem(it: FurnitureItem): THREE.Group {
