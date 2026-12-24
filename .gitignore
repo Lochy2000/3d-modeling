@@ -33,7 +33,7 @@ apps/android-capture/local.properties
 apps/android-capture/.gradle/
 apps/android-capture/build/
 apps/android-capture/app/build/
-apps/android-capture/.idea/
+.idea/
 *.iml
 *.apk
 __pycache__/

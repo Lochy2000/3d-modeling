@@ -403,9 +403,109 @@ const floorLamp: Builder = (it, g) => {
   g.add(bulb);
 };
 
+/**
+ * Framed wall artwork with a procedural abstract canvas texture.
+ * elevation = bottom of frame. params: seed, style ('abstract-red' | 'minimal'), matWidth
+ * colors: frame, mat, primary, secondary, accent
+ */
+const wallArt: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const frameCol = col(it, 'frame', '#6b4f32');
+  const matCol = col(it, 'mat', '#f0ece2');
+  const primary = col(it, 'primary', '#a8221e');
+  const secondary = col(it, 'secondary', '#2c2321');
+  const accent = col(it, 'accent', '#c99352');
+  const fw = 0.04;
+  const mw = num(it, 'matWidth', 0.06);
+  const frameMat = finish('wood', frameCol);
+
+  // Outer frame bars
+  g.add(box([W, fw, D], [0, H - fw / 2, 0], frameMat));
+  g.add(box([W, fw, D], [0, fw / 2, 0], frameMat));
+  g.add(box([fw, H - 2 * fw, D], [-W / 2 + fw / 2, H / 2, 0], frameMat));
+  g.add(box([fw, H - 2 * fw, D], [W / 2 - fw / 2, H / 2, 0], frameMat));
+
+  // Mat board
+  const iw = W - 2 * fw, ih = H - 2 * fw;
+  g.add(box([iw, ih, D * 0.4], [0, H / 2, -D * 0.1], finish('matte', matCol)));
+
+  // Procedural canvas texture
+  const aw = Math.max(0.1, iw - 2 * mw), ah = Math.max(0.1, ih - 2 * mw);
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = Math.round(512 * (ah / aw));
+  const ctx = cv.getContext('2d')!;
+  const cw = cv.width, ch = cv.height;
+  ctx.fillStyle = '#ddd2be';
+  ctx.fillRect(0, 0, cw, ch);
+
+  let s = num(it, 'seed', 17) * 9301 + 49297;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+
+  if (it.params?.style === 'minimal') {
+    ctx.fillStyle = primary;
+    ctx.fillRect(cw * 0.12, ch * 0.16, cw * 0.76, ch * 0.68);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(cw * 0.5, ch * 0.48, Math.min(cw, ch) * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Expressive layered abstract brushwork inspired by red/charcoal/ochre canvases
+    const palette = [primary, primary, '#7c1a16', secondary, accent, '#e0c59f', '#522a24'];
+    for (let i = 0; i < 65; i++) {
+      ctx.save();
+      ctx.globalAlpha = 0.25 + rnd() * 0.55;
+      ctx.fillStyle = palette[Math.floor(rnd() * palette.length)];
+      const x = rnd() * cw, y = rnd() * ch;
+      const w = cw * (0.06 + rnd() * 0.28), h = ch * (0.05 + rnd() * 0.28);
+      ctx.translate(x, y);
+      ctx.rotate((rnd() - 0.5) * 0.6);
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+    ctx.strokeStyle = secondary;
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 18; i++) {
+      ctx.globalAlpha = 0.35 + rnd() * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(rnd() * cw, rnd() * ch);
+      ctx.quadraticCurveTo(rnd() * cw, rnd() * ch, rnd() * cw, rnd() * ch);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const artMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0 });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(aw, ah), artMat);
+  plane.position.set(0, H / 2, D * 0.12);
+  g.add(plane);
+};
+
+/**
+ * Floating wooden wall shelves against a back wall (at -z).
+ * elevation = bottom of lowest shelf. params: shelves (count)   colors: body, bracket
+ */
+const wallShelves: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const count = Math.max(1, num(it, 'shelves', 3));
+  const wood = finish('wood', col(it, 'body', '#8c5a34'));
+  const bracket = finish('metal', col(it, 'bracket', '#262422'));
+  const t = 0.032;
+  for (let i = 0; i < count; i++) {
+    const y = count === 1 ? t / 2 : (i / (count - 1)) * (H - t) + t / 2;
+    g.add(box([W, t, D], [0, y, 0], wood));
+    for (const sx of [-1, 1]) {
+      const bx = sx * (W / 2 - Math.min(0.14, W * 0.2));
+      g.add(box([0.018, 0.06, 0.018], [bx, y - t / 2 - 0.03, -D / 2 + 0.01], bracket));
+      g.add(box([0.018, 0.018, D * 0.72], [bx, y - t / 2 - 0.01, -D / 2 + D * 0.36], bracket));
+    }
+  }
+};
+
 const BUILDERS: Record<FurnitureType, Builder> = {
   sofa, sideboard, tv, rug, sideTable, beanBag, speaker,
   kitchenIsland, kitchenRun, barStool, diningTable, diningChair, pendant, floorLamp,
+  wallArt, wallShelves,
 };
 
 export function buildItem(it: FurnitureItem): THREE.Group {

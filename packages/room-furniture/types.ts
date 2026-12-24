@@ -28,7 +28,8 @@ export interface FurnitureItem {
 
 export type FurnitureType =
   | 'sofa' | 'sideboard' | 'tv' | 'rug' | 'sideTable' | 'beanBag' | 'speaker'
-  | 'kitchenIsland' | 'kitchenRun' | 'barStool' | 'diningTable' | 'diningChair' | 'pendant' | 'floorLamp';
+  | 'kitchenIsland' | 'kitchenRun' | 'barStool' | 'diningTable' | 'diningChair' | 'pendant' | 'floorLamp'
+  | 'wallArt' | 'wallShelves';
 
 export interface FurnitureFile {
   version: 1;
