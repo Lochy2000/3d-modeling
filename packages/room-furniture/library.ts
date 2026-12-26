@@ -672,11 +672,52 @@ const dryingRack: Builder = (it, g) => {
   g.rotation.x = -0.1;
 };
 
+/** Compact countertop coffee / espresso machine. colors: body, accent */
+const coffeeMaker: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const body = finish('satin', col(it, 'body', '#1e2022'));
+  const steel = finish('metal', col(it, 'accent', '#b8bcbf'));
+  g.add(box([W, H * 0.14, D], [0, H * 0.07, 0], body));
+  g.add(box([W * 0.94, H * 0.86, D * 0.56], [0, H * 0.14 + H * 0.43, -D * 0.22], body));
+  g.add(box([W * 0.78, H * 0.22, D * 0.34], [0, H * 0.85, D * 0.12], body));
+  g.add(box([W * 0.76, 0.012, D * 0.42], [0, H * 0.145, D * 0.24], steel));
+  g.add(cylinder(W * 0.22, H * 0.24, [0, H * 0.15 + H * 0.12, D * 0.2], finish('satin', '#e8e5de'), 16));
+};
+
+/** Slim media box / soundbar resting on a sideboard or console. colors: body, accent */
+const soundbar: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const body = finish('matte', col(it, 'body', '#161719'));
+  const trim = finish('gloss', col(it, 'accent', '#2d3035'));
+  g.add(box([W, H, D], [0, H / 2, 0], body));
+  g.add(box([W - 0.02, H * 0.55, 0.004], [0, H * 0.5, D / 2 + 0.002], trim));
+};
+
+/** Small glass-sided tabletop terrarium with dark soil and greenery. colors: frame, leaf */
+const terrarium: Builder = (it, g) => {
+  const [W, H, D] = it.size;
+  const frame = finish('matte', col(it, 'frame', '#1e2022'));
+  const glass = finish('glass', '#d8e4df');
+  const soil = finish('matte', '#36271d');
+  const leaf = finish('matte', col(it, 'leaf', '#436e3b'));
+  g.add(box([W, H * 0.26, D], [0, H * 0.13, 0], soil));
+  g.add(box([W, H * 0.1, D], [0, H * 0.95, 0], frame));
+  const walls = box([W, H * 0.68, D], [0, H * 0.56, 0], glass);
+  walls.castShadow = false;
+  g.add(walls);
+  for (const [lx, lz, lr] of [[-0.22, -0.1, 0.18], [0.18, 0.08, 0.2], [0, -0.05, 0.15]] as [number, number, number][]) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(W * lr, 8, 8), leaf);
+    m.scale.set(1, 0.85, 1);
+    m.position.set(lx * W, H * 0.42, lz * D);
+    g.add(m);
+  }
+};
+
 const BUILDERS: Record<FurnitureType, Builder> = {
   sofa, sideboard, tv, rug, sideTable, beanBag, speaker,
   kitchenIsland, kitchenRun, barStool, diningTable, diningChair, pendant, floorLamp,
   wallArt, wallShelves, guitar, plant, laptop, kettle, pcTower, shelfProps,
-  foldingDesk, monitor, dryingRack,
+  foldingDesk, monitor, dryingRack, coffeeMaker, soundbar, terrarium,
 };
 
 export function buildItem(it: FurnitureItem): THREE.Group {
